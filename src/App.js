@@ -34,6 +34,7 @@ import LocalHeroSync from "./components/LocalHeroSync";
 import LocalGameSync from "./components/LocalGameSync";
 import GuestBanner from "./components/GuestBanner";
 import ScrollToTop from "./components/ScrollToTop";
+import { FEEDBACK_URL } from './services/feedbackLink';
 
 const DebugRoutes = lazy(() => import('./pages/DebugRoutes'));
 // Redesign marketing depth pages (#82 §12.4), reached from the "The Game" nav dropdown.
@@ -168,6 +169,8 @@ const AppContent = () => {
 
       <footer className="app-footer">
         © 2026 Edward Thomson (<a href="https://octonion.io" target="_blank" rel="noopener noreferrer">Octonion Games</a>)
+        {' · '}
+        <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">Send feedback</a>
       </footer>
 
     </div>
