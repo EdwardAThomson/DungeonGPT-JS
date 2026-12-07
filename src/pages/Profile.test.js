@@ -42,6 +42,15 @@ jest.mock('../game/entitlements', () => ({
 }));
 const { getHubEntitlementsSnapshot, getUsageSnapshot } = require('../game/entitlements');
 
+// Marketing email preference (hub-stored, via the Worker). Default: the hub
+// is unreachable, so the row stays hidden and the tests above are unaffected.
+jest.mock('../services/marketingApi', () => ({
+  ...jest.requireActual('../services/marketingApi'),
+  fetchMarketingPreference: jest.fn(() => Promise.resolve(null)),
+  saveMarketingPreference: jest.fn(),
+}));
+const { fetchMarketingPreference, saveMarketingPreference } = require('../services/marketingApi');
+
 const USER = {
   id: 'user-1',
   email: 'player@example.com',
@@ -195,5 +204,41 @@ describe('Profile AI usage row (#6 visibility slice)', () => {
 
     expect(screen.queryByText('AI usage')).not.toBeInTheDocument();
     expect(screen.queryByText(/Premium generations/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Profile: email updates', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAuth();
+  });
+
+  it('hides the row when the preference cannot be loaded', async () => {
+    fetchMarketingPreference.mockRejectedValue(new Error('hub down'));
+    renderProfile();
+    await waitFor(() => expect(fetchMarketingPreference).toHaveBeenCalled());
+    expect(screen.queryByLabelText('Email updates')).not.toBeInTheDocument();
+  });
+
+  it('shows the saved choice and saves a change', async () => {
+    fetchMarketingPreference.mockResolvedValue({ asked: true, emailOptIn: false, updatedAt: null });
+    saveMarketingPreference.mockResolvedValue({ asked: true, emailOptIn: true, updatedAt: null });
+    renderProfile();
+    const box = await screen.findByLabelText('Email updates');
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    await waitFor(() => expect(saveMarketingPreference).toHaveBeenCalledWith(true));
+    expect(await screen.findByText("You're on the list.")).toBeInTheDocument();
+    expect(screen.getByLabelText('Email updates')).toBeChecked();
+  });
+
+  it('reports a failed save and keeps the old choice', async () => {
+    fetchMarketingPreference.mockResolvedValue({ asked: true, emailOptIn: true, updatedAt: null });
+    saveMarketingPreference.mockRejectedValue(new Error('nope'));
+    renderProfile();
+    const box = await screen.findByLabelText('Email updates');
+    fireEvent.click(box);
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save that");
+    expect(screen.getByLabelText('Email updates')).toBeChecked();
   });
 });

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { redeemCode } from '../services/redemptionApi';
+import { fetchMarketingPreference, saveMarketingPreference, MARKETING_CONSENT_TEXT } from '../services/marketingApi';
 import { getHubEntitlementsSnapshot, getUsageSnapshot } from '../game/entitlements';
 import AiPoolPills from '../components/AiPoolPills';
 import '../styles/profile.css';
@@ -32,6 +33,38 @@ const Profile = () => {
   const [redeeming, setRedeeming] = useState(false);
   // { kind: 'success', tier, expiresAt } | { kind: 'error', message }
   const [redeemResult, setRedeemResult] = useState(null);
+  // Marketing email preference, stored on the Octonion hub. null while loading or
+  // if the hub is unreachable: the row stays hidden rather than showing a guess.
+  const [emailOptIn, setEmailOptIn] = useState(null);
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailStatus, setEmailStatus] = useState(null); // { kind, message }
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => fetchMarketingPreference())
+      .then((pref) => {
+        if (!cancelled && pref) setEmailOptIn(!!pref.emailOptIn);
+      })
+      .catch(() => { /* hub unreachable: keep the row hidden */ });
+    return () => { cancelled = true; };
+  }, [user]);
+
+  const handleEmailToggle = async (next) => {
+    if (emailSaving) return;
+    setEmailSaving(true);
+    setEmailStatus(null);
+    try {
+      const pref = await saveMarketingPreference(next);
+      setEmailOptIn(!!pref.emailOptIn);
+      setEmailStatus({ kind: 'success', message: next ? "You're on the list." : 'Emails turned off.' });
+    } catch {
+      setEmailStatus({ kind: 'error', message: "Couldn't save that. Please try again." });
+    } finally {
+      setEmailSaving(false);
+    }
+  };
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -196,6 +229,30 @@ const Profile = () => {
             <AiPoolPills style={{ marginTop: '4px' }} />
           </div>
 
+          {emailOptIn !== null && (
+            <div className="profile-field">
+              <label htmlFor="marketing-email-input">Email updates</label>
+              <div className="email-pref">
+                <input
+                  id="marketing-email-input"
+                  type="checkbox"
+                  checked={emailOptIn}
+                  disabled={emailSaving}
+                  onChange={(e) => handleEmailToggle(e.target.checked)}
+                />
+                <span>{MARKETING_CONSENT_TEXT}</span>
+              </div>
+              {emailStatus && (
+                <p
+                  className={`redeem-status ${emailStatus.kind === 'success' ? 'redeem-success' : 'redeem-error'}`}
+                  role={emailStatus.kind === 'success' ? 'status' : 'alert'}
+                >
+                  {emailStatus.message}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="profile-field">
             <label htmlFor="redeem-code-input">Redeem a code</label>
             <form className="redeem-form" onSubmit={handleRedeem}>
@@ -344,6 +401,20 @@ const Profile = () => {
 
         .profile-actions {
           margin-top: 30px;
+        }
+
+        .email-pref {
+          display: flex;
+          gap: 10px;
+          align-items: flex-start;
+          color: var(--text);
+          line-height: 1.5;
+          font-size: 0.9rem;
+        }
+
+        .email-pref input {
+          margin-top: 4px;
+          flex-shrink: 0;
         }
 
         .signout-btn {

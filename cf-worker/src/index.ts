@@ -5,6 +5,7 @@ import { embedRoutes } from "./routes/embed";
 import { imageRoutes } from "./routes/image";
 import dbRoutes from "./routes/db";
 import { entitlementsRoutes } from "./routes/entitlements";
+import { marketingRoutes } from "./routes/marketing";
 import eventsRoutes from "./routes/events";
 import { requireAuth } from "./middleware/auth";
 import { rateLimit } from "./middleware/rateLimit";
@@ -87,6 +88,9 @@ app.route("/api/db", dbRoutes);
 // with local grants). Auth is applied inside the route file (as /api/ai does);
 // unthrottled GET on purpose, same sign-in-read rationale as /api/db reads above.
 app.route("/api/entitlements", entitlementsRoutes);
+// Marketing email preference: proxies to the hub's /api/me/marketing with the
+// caller's JWT (the preference lives on the hub). Auth inside the route file.
+app.route("/api/marketing", marketingRoutes);
 
 app.notFound((c) =>
   c.json(
