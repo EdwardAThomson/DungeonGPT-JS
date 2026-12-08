@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { redeemCode } from '../services/redemptionApi';
-import { FEEDBACK_URL } from '../services/feedbackLink';
+import { feedbackUrl } from '../services/feedbackLink';
 import { fetchMarketingPreference, saveMarketingPreference, MARKETING_CONSENT_TEXT } from '../services/marketingApi';
 import { getHubEntitlementsSnapshot, getUsageSnapshot } from '../game/entitlements';
 import AiPoolPills from '../components/AiPoolPills';
@@ -258,7 +258,7 @@ const Profile = () => {
             <label>Feedback</label>
             <p className="redeem-hint">
               Tell us what you think of DungeonGPT:{' '}
-              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">send feedback</a>.
+              <a href={feedbackUrl('profile')} target="_blank" rel="noopener noreferrer">send feedback</a>.
               It takes about a minute.
             </p>
           </div>
