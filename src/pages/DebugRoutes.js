@@ -7,6 +7,7 @@ import SeedDebugTest from './SeedDebugTest';
 import WorldMapTest from './WorldMapTest';
 import TilesetTest from './TilesetTest';
 import Town3QTest from './Town3QTest';
+import MobSpriteTest from './MobSpriteTest';
 import WorldMapArtTest from './WorldMapArtTest';
 import World3QTest from './World3QTest';
 import WorldFixedMapTest from './WorldFixedMapTest';
@@ -59,6 +60,7 @@ const debugSections = [
       { to: 'world-map-test', label: 'World Map Test' },
       { to: 'tileset', label: 'Tileset Preview (SVG)' },
       { to: 'town-3q', label: 'Town 3/4 View (prototype)' },
+      { to: 'mob-sprites', label: 'Site Mob Sprites (prototype)' },
       { to: 'world-map-art', label: 'World Map Art (SVG)' },
       { to: 'world-3q', label: 'World 3/4 View (prototype)' },
       { to: 'world-fixed', label: 'World Fixed Map (render test)' },
@@ -262,6 +264,7 @@ const DebugRoutes = () => {
           <Route path="world-map-test" element={<WorldMapTest />} />
           <Route path="tileset" element={<TilesetTest />} />
           <Route path="town-3q" element={<Town3QTest />} />
+          <Route path="mob-sprites" element={<MobSpriteTest />} />
           <Route path="world-map-art" element={<WorldMapArtTest />} />
           <Route path="world-3q" element={<World3QTest />} />
           <Route path="world-fixed" element={<WorldFixedMapTest />} />
